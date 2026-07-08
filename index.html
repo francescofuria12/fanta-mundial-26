@@ -8,7 +8,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         /* ==========================================================================
-           APPLE DESIGN SYSTEM 2026 - LIGHT MODE PREMIUM (GOLD MASTER)
+           APPLE DESIGN SYSTEM 2026 - LIGHT MODE PREMIUM
            ========================================================================== */
         :root {
             --bg-base: #F5F5F7; 
@@ -117,6 +117,8 @@
 
         /* --- Board Asta --- */
         .board { background: var(--bg-elevated); padding: 24px 30px 40px 30px; border-radius: var(--radius-xl); box-shadow: 0 20px 40px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; align-items: center; position: relative; overflow: hidden; border: 1px solid var(--border-light); }
+
+        .tutorial-banner { background: var(--warning); color: #FFFFFF; font-weight: 700; width: 100%; padding: 10px; border-radius: var(--radius-md); margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
         .turn-indicator { width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--bg-base); padding: 12px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-light); margin-bottom: 24px; }
         .turn-indicator span.text-tertiary { color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; margin-bottom: 2px; display: block;}
@@ -252,6 +254,19 @@
     </div>
 </div>
 
+<!-- NUOVA MODALE: SALTA TURNO -->
+<div id="passTurnModal" class="modal-overlay hidden" style="z-index: 3000;">
+    <div class="modal-box">
+        <h2><i data-lucide="skip-forward" style="color: var(--danger);"></i> Salta Turno</h2>
+        <p>Sei sicuro di non voler chiamare nessuno e saltare il tuo turno?</p>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Il turno passerà a: <strong id="modalNextUser" style="color: var(--text-primary);"></strong></p>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="chiudiModalePasso()">Annulla</button>
+            <button class="btn btn-danger" onclick="confermaPasso()">Conferma Salto</button>
+        </div>
+    </div>
+</div>
+
 <div class="container">
     <div class="header-title"><i data-lucide="trophy"></i> FANTA MUNDIAL 26</div>
 
@@ -260,6 +275,7 @@
         <div class="budget-display" id="myBudgetDisplay"><i data-lucide="coins" class="icon-sm"></i> Budget: -- FM</div>
     </div>
 
+    <!-- Schermata Pre-Asta (Lobby) -->
     <div id="lobbyScreen" class="lobby-screen hidden">
         <h2><i data-lucide="clock"></i> In Attesa dei Giocatori</h2>
         <p style="color: var(--text-secondary); margin-bottom: 10px;">Clicca "Sono Pronto" per segnalare la tua presenza. L'asta inizierà solo quando l'admin lo deciderà.</p>
@@ -269,17 +285,24 @@
         </button>
 
         <div class="lobby-list" id="lobbyUsersList">
-            </div>
+            <!-- Lista utenti popolata da JS -->
+        </div>
 
-        <button class="btn btn-primary hidden" id="btnAdminStartApp" onclick="adminAvviaAstaUfficiale()" style="width: 100%;">
-            <i data-lucide="rocket"></i> Avvia Asta per Tutti (Admin)
-        </button>
+        <div style="display: flex; gap: 12px; width: 100%; max-width: 400px; margin-top: 20px;">
+            <button class="btn btn-secondary hidden" id="btnAdminSimulazione" onclick="adminAvviaSimulazione()" style="flex: 1;">
+                <i data-lucide="flask-conical"></i> Simulazione
+            </button>
+            <button class="btn btn-primary hidden" id="btnAdminStartApp" onclick="adminAvviaAstaUfficiale()" style="flex: 1;">
+                <i data-lucide="rocket"></i> Avvia Asta Ufficiale
+            </button>
+        </div>
         
         <button class="btn btn-text-danger hidden" id="btnResetDatabase" onclick="resetDatiAsta()" style="margin-top: 20px; width: 100%;">
             <i data-lucide="alert-triangle"></i> Inizializza Database (Reset Totale Dati)
         </button>
     </div>
 
+    <!-- Main App (Nascosta in Lobby) -->
     <div id="mainAppBoard" class="hidden">
         <button class="btn btn-secondary" onclick="toggleRose()" style="width: 100%; margin-bottom: 24px;"><i data-lucide="wallet"></i> Visualizza Rose & Spese</button>
 
@@ -292,6 +315,11 @@
         </div>
 
         <div class="board">
+            
+            <div id="tutorialBanner" class="tutorial-banner hidden">
+                <i data-lucide="alert-triangle"></i> MODALITÀ SIMULAZIONE - Nessun acquisto sarà salvato
+            </div>
+
             <div class="turn-indicator" id="turnIndicatorDisplay">
                 <div class="turn-current">
                     <span class="text-tertiary">Turno Attuale</span>
@@ -324,6 +352,17 @@
             </div>
 
             <button class="btn btn-primary btn-assign hidden" id="btnStartTurn" onclick="startTurn()" style="margin-top: 20px;"><i data-lucide="play"></i> Avvia Turno</button>
+
+            <!-- Bottone Salta Turno (Visibile solo in Selezione e a chi tocca) -->
+            <button class="btn btn-text-danger hidden" id="btnPassTurn" onclick="apriModalePasso()" style="margin-top: 12px; width: 100%;">
+                <i data-lucide="skip-forward"></i> Salta il tuo turno
+            </button>
+
+            <!-- Messaggio fine Simulazione -->
+            <div id="tutorialEndMsg" class="hidden" style="margin-top: 20px; font-size: 1.1rem; color: var(--success-dark); background: rgba(52, 199, 89, 0.1); padding: 16px; border-radius: var(--radius-md); width: 100%;"></div>
+            <button class="btn btn-primary hidden" id="btnChiudiTutorial" onclick="chiudiTutorial()" style="margin-top: 20px; width: 100%;">
+                <i data-lucide="log-out"></i> Termina Simulazione e Torna alla Lobby
+            </button>
         </div>
 
         <h3 class="section-header"><i data-lucide="users-2"></i> Lista Svincolati</h3>
@@ -380,6 +419,7 @@
     window.myName = '';
     let localState = {};
     let appFaseCorrente = 'lobby'; 
+    let isTutorialMode = false;
     let timerInterval = null;
     let isSelectionActive = false;
     let giocatoriCompratiNomi = []; 
@@ -544,7 +584,7 @@
             }
 
             runTransaction(appSettingsRef, (stato) => {
-                if (!stato) return { faseApp: 'lobby' };
+                if (!stato) return { faseApp: 'lobby', isTutorial: false };
                 return stato;
             });
 
@@ -568,13 +608,31 @@
     };
 
     window.adminAvviaAstaUfficiale = function() {
-        set(appSettingsRef, { faseApp: 'asta' });
+        set(appSettingsRef, { faseApp: 'asta', isTutorial: false });
     };
+
+    window.adminAvviaSimulazione = function() {
+        set(appSettingsRef, { faseApp: 'asta', isTutorial: true });
+        set(astaRef, {
+            fase: 'countdown',
+            scadenza: Date.now() + 5000,
+            scadenzaAsta: 0,
+            giocatore: 'GIOCATORE DI PROVA (Tutorial)',
+            offerta: 1,
+            migliorOfferente: 'Base d\'Asta',
+            turnoDi: 'Djo Kane'
+        });
+    };
+
+    window.chiudiTutorial = function() {
+        set(appSettingsRef, { faseApp: 'lobby', isTutorial: false });
+        set(astaRef, { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: 'Djo Kane' });
+    }
 
     window.resetDatiAsta = function() {
         if (confirm("🚨 ATTENZIONE! 🚨\n\nStai per cancellare definitivamente tutti i giocatori acquistati, azzerare i FM e riportare tutti in Lobby.\nVuoi davvero reinizializzare il database?")) {
             set(acquistiRef, null); 
-            set(appSettingsRef, { faseApp: 'lobby' });
+            set(appSettingsRef, { faseApp: 'lobby', isTutorial: false });
             set(utentiRef, null);
             set(astaRef, { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: 'Djo Kane' });
             alert("Database reinizializzato. Tutti gli utenti dovranno ricollegarsi.");
@@ -598,6 +656,8 @@
 
     function checkValiditaOfferta(incrementoRichiesto = 0) {
         if (!window.myName) return false;
+        if (isTutorialMode) return true; // In simulazione si può sempre rilanciare
+
         const myAcquisti = storicoAcquisti[window.myName] || [];
         const spesi = myAcquisti.reduce((s, a) => s + a.costo, 0);
         const budget = teamConfigs[window.myName] ? teamConfigs[window.myName].budget : 500;
@@ -633,6 +693,13 @@
         if (snapshot.exists()) {
             const data = snapshot.val();
             appFaseCorrente = data.faseApp || 'lobby';
+            isTutorialMode = data.isTutorial || false;
+
+            if (isTutorialMode) {
+                document.getElementById('tutorialBanner').classList.remove('hidden');
+            } else {
+                document.getElementById('tutorialBanner').classList.add('hidden');
+            }
 
             if (appFaseCorrente === 'asta') {
                 document.getElementById('lobbyScreen').classList.add('hidden');
@@ -668,8 +735,10 @@
 
             if (window.myName === 'Djo Kane' && tuttiPronti && numUtenti > 0) {
                 document.getElementById('btnAdminStartApp').classList.remove('hidden');
+                document.getElementById('btnAdminSimulazione').classList.remove('hidden');
             } else {
                 document.getElementById('btnAdminStartApp').classList.add('hidden');
+                document.getElementById('btnAdminSimulazione').classList.add('hidden');
             }
         }
     });
@@ -705,6 +774,28 @@
         }
     });
 
+    // --- LOGICA SALTA TURNO ---
+    window.apriModalePasso = function() {
+        if(localState.fase === 'selezione' && localState.turnoDi === window.myName) {
+            const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+            const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+            document.getElementById('modalNextUser').innerText = nextTurn;
+            document.getElementById('passTurnModal').classList.remove('hidden');
+        }
+    }
+    
+    window.chiudiModalePasso = function() {
+        document.getElementById('passTurnModal').classList.add('hidden');
+    }
+
+    window.confermaPasso = function() {
+        const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+        const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+        set(astaRef, { ...localState, fase: 'attesa', scadenza: 0, turnoDi: nextTurn });
+        chiudiModalePasso();
+    }
+    // --------------------------
+
     window.toggleRose = function() {
         const section = document.getElementById('roseSection');
         section.style.display = (section.style.display === 'none' || section.style.display === '') ? 'block' : 'none';
@@ -730,6 +821,11 @@
 
     function aggiornaInterfaccia() {
         if (appFaseCorrente !== 'asta') return;
+
+        // Reset Visibilità Modali specifiche
+        document.getElementById('tutorialEndMsg').classList.add('hidden');
+        document.getElementById('btnChiudiTutorial').classList.add('hidden');
+        document.getElementById('btnPassTurn').classList.add('hidden');
 
         document.getElementById('playerDisplay').innerText = localState.giocatore;
         document.getElementById('bidDisplay').innerText = localState.offerta;
@@ -782,6 +878,10 @@
         else if (localState.fase === 'selezione') {
             btnStart.classList.add('hidden'); controls.classList.add('hidden');
             isSelectionActive = true;
+            
+            // Mostra pulsante Salta Turno
+            if (isMyTurn) document.getElementById('btnPassTurn').classList.remove('hidden');
+
             timerInterval = setInterval(() => {
                 let rimanente = Math.ceil((localState.scadenza - Date.now()) / 1000);
                 if (rimanente <= 0) rimanente = 0;
@@ -807,7 +907,9 @@
                 
                 if (rimanente === 0) {
                     clearInterval(timerInterval);
-                    if (isMyTurn) set(astaRef, { ...localState, fase: 'attiva', scadenzaAsta: Date.now() + 18000 });
+                    if (isMyTurn || (isTutorialMode && window.myName === 'Djo Kane')) {
+                        set(astaRef, { ...localState, fase: 'attiva', scadenzaAsta: Date.now() + 18000 });
+                    }
                 }
             }, 200);
         }
@@ -828,6 +930,20 @@
                 }
             }, 200);
         }
+        else if (localState.fase === 'tutorial_end') {
+            statusDiv.className = 'status-msg';
+            statusDiv.innerHTML = `<i data-lucide="check-circle"></i> Simulazione Conclusa!`;
+            controls.classList.add('hidden');
+            btnStart.classList.add('hidden');
+            
+            const tutorialMsg = document.getElementById('tutorialEndMsg');
+            tutorialMsg.innerHTML = `L'asta di prova si è chiusa!<br><br>Il giocatore fittizio è stato aggiudicato a <strong>${localState.migliorOfferente}</strong> per <strong>${localState.offerta} FM</strong>.`;
+            tutorialMsg.classList.remove('hidden');
+
+            if(window.myName === 'Djo Kane') {
+                document.getElementById('btnChiudiTutorial').classList.remove('hidden');
+            }
+        }
 
         lucide.createIcons({ root: statusDiv });
         lucide.createIcons({ root: btnStart });
@@ -839,7 +955,7 @@
         const role = document.getElementById('filterRole').value;
         const nation = document.getElementById('filterNation').value;
         const sortMode = document.getElementById('sortValue').value;
-        const canSelectCard = (isSelectionActive && localState.turnoDi === window.myName);
+        const canSelectCard = (isSelectionActive && localState.turnoDi === window.myName && !isTutorialMode);
 
         let filtrati = svincolati.filter(p => {
             const nonComprato = !giocatoriCompratiNomi.includes(p.nome);
@@ -896,6 +1012,16 @@
 
     window.assign = function() {
         if (localState.fase === 'attiva') {
+            
+            // SE SIAMO IN TUTORIAL, NON SCRIVERE IL GIOCATORE NEL DATABASE ACQUISTI
+            if (isTutorialMode) {
+                set(astaRef, { 
+                    fase: 'tutorial_end', giocatore: localState.giocatore, offerta: localState.offerta, 
+                    migliorOfferente: localState.migliorOfferente, turnoDi: localState.turnoDi 
+                });
+                return;
+            }
+
             if (localState.migliorOfferente !== '-' && localState.migliorOfferente !== 'Base d\'Asta') {
                 const giocatoreObj = svincolati.find(p => p.nome === localState.giocatore);
                 const ruolo = giocatoreObj ? giocatoreObj.ruolo : '?';
