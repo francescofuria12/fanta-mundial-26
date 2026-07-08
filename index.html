@@ -175,5 +175,869 @@
         .role-D { background: rgba(52, 199, 89, 0.15); color: var(--success-dark); }
         .role-C { background: rgba(0, 122, 255, 0.15); color: var(--accent); }
         .role-A { background: rgba(255, 59, 48, 0.15); color: #D92B22; }
-        .nation-txt
+        .nation-txt { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+
+        /* --- Modali --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.2); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; padding: 20px; animation: fadeIn 0.3s ease; }
+        .modal-box { background: rgba(255, 255, 255, 0.9); border: 1px solid var(--border); padding: 40px 30px; border-radius: var(--radius-xl); text-align: center; width: 100%; max-width: 520px; box-shadow: 0 25px 50px rgba(0,0,0,0.15); animation: slideUp var(--spring-bounce); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px); }
+        .modal-box h2 { font-size: 1.8rem; margin-bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .modal-box p { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 24px; }
+        .modal-box .highlight { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); display: block; margin-bottom: 32px; }
+        .modal-buttons { display: flex; gap: 12px; margin-top: 10px;}
+        .modal-buttons .btn { flex: 1; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
         
+        .hidden { display: none !important; }
+        .icon-sm { width: 16px; height: 16px; }
+
+        @media (max-width: 600px) {
+            .bid { font-size: 5rem; }
+            .player { font-size: 2.8rem; }
+            .bid-controls { gap: 8px; }
+            .btn-increment { padding: 16px 0; font-size: 1.3rem; }
+            .teams-grid { gap: 10px; grid-template-columns: repeat(2, 1fr); }
+            .modal-box { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="turnNotification" class="ios-notification">
+    <div class="ios-notification-icon"><i data-lucide="bell-ring"></i></div>
+    <div class="ios-notification-text">
+        <h4>Sveglia! È il tuo turno.</h4>
+        <p>Preparati a chiamare il prossimo giocatore.</p>
+    </div>
+</div>
+
+<div id="login" class="modal-overlay">
+    <div class="modal-box">
+        <h2><i data-lucide="shield-check"></i> Autenticazione</h2>
+        <p>Seleziona la tua squadra per partecipare all'asta.</p>
+        <div class="teams-grid">
+            <button class="team-btn" data-team="Berna" onclick="selezionaSquadraDaGriglia('Berna')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Berna</span></button>
+            <button class="team-btn" data-team="Pede" onclick="selezionaSquadraDaGriglia('Pede')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Pede</span></button>
+            <button class="team-btn" data-team="Pie" onclick="selezionaSquadraDaGriglia('Pie')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Pie</span></button>
+            <button class="team-btn" data-team="Djo Kane" onclick="selezionaSquadraDaGriglia('Djo Kane')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Djo Kane</span></button>
+            <button class="team-btn" data-team="Stegaz" onclick="selezionaSquadraDaGriglia('Stegaz')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Stegaz</span></button>
+            <button class="team-btn" data-team="Stebo" onclick="selezionaSquadraDaGriglia('Stebo')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Stebo</span></button>
+            <button class="team-btn" data-team="Gembo" onclick="selezionaSquadraDaGriglia('Gembo')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Gembo</span></button>
+            <button class="team-btn" data-team="Cordata SPA" onclick="selezionaSquadraDaGriglia('Cordata SPA')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Cordata SPA</span></button>
+            <button class="team-btn" data-team="Spino" onclick="selezionaSquadraDaGriglia('Spino')"><div class="jersey"><i data-lucide="shirt"></i></div><span>Spino</span></button>
+        </div>
+    </div>
+</div>
+
+<div id="loginConfirmModal" class="modal-overlay hidden" style="z-index: 2500;">
+    <div class="modal-box">
+        <h2><i data-lucide="log-in"></i> Conferma Accesso</h2>
+        <p>Stai per entrare nell'asta come:</p>
+        <span id="loginTeamNameDisplay" class="highlight">-</span>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="annullaLogin()">Annulla</button>
+            <button class="btn btn-primary" onclick="confermaLogin()">Accedi</button>
+        </div>
+    </div>
+</div>
+
+<div id="confirmModal" class="modal-overlay hidden" style="z-index: 3000;">
+    <div class="modal-box">
+        <h2><i data-lucide="help-circle"></i> Conferma Chiamata</h2>
+        <p>Vuoi avviare l'asta per questo giocatore?</p>
+        <span id="modalPlayerName" class="highlight">-</span>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="chiudiModale()">Annulla</button>
+            <button class="btn btn-primary" onclick="confermaChiamata()">Conferma</button>
+        </div>
+    </div>
+</div>
+
+<!-- NUOVA MODALE: SALTA TURNO -->
+<div id="passTurnModal" class="modal-overlay hidden" style="z-index: 3000;">
+    <div class="modal-box">
+        <h2><i data-lucide="skip-forward" style="color: var(--danger);"></i> Salta Turno</h2>
+        <p>Sei sicuro di non voler chiamare nessuno e saltare il tuo turno?</p>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">Il turno passerà a: <strong id="modalNextUser" style="color: var(--text-primary);"></strong></p>
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="chiudiModalePasso()">Annulla</button>
+            <button class="btn btn-danger" onclick="confermaPasso()">Conferma Salto</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="header-title"><i data-lucide="trophy"></i> FANTA MUNDIAL 26</div>
+
+    <div class="users-panel">
+        <i data-lucide="users" class="icon-sm"></i> Partecipanti: <span id="usersList" style="color: var(--text-primary); font-weight: 600; margin-right: 10px;">-</span>
+        <div class="budget-display" id="myBudgetDisplay"><i data-lucide="coins" class="icon-sm"></i> Budget: -- FM</div>
+    </div>
+
+    <!-- Schermata Pre-Asta (Lobby) -->
+    <div id="lobbyScreen" class="lobby-screen hidden">
+        <h2><i data-lucide="clock"></i> In Attesa dei Giocatori</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 10px;">Clicca "Sono Pronto" per segnalare la tua presenza. L'asta inizierà solo quando l'admin lo deciderà.</p>
+        
+        <button class="btn btn-success-solid" id="btnImReady" onclick="setPronto()" style="margin: 20px 0; width: 100%; max-width: 300px;">
+            <i data-lucide="check-circle"></i> Sono Pronto
+        </button>
+
+        <div class="lobby-list" id="lobbyUsersList">
+            <!-- Lista utenti popolata da JS -->
+        </div>
+
+        <div style="display: flex; gap: 12px; width: 100%; max-width: 400px; margin-top: 20px;">
+            <button class="btn btn-secondary hidden" id="btnAdminSimulazione" onclick="adminAvviaSimulazione()" style="flex: 1;">
+                <i data-lucide="flask-conical"></i> Simulazione
+            </button>
+            <button class="btn btn-primary hidden" id="btnAdminStartApp" onclick="adminAvviaAstaUfficiale()" style="flex: 1;">
+                <i data-lucide="rocket"></i> Avvia Asta Ufficiale
+            </button>
+        </div>
+        
+        <button class="btn btn-text-danger hidden" id="btnResetDatabase" onclick="resetDatiAsta()" style="margin-top: 20px; width: 100%;">
+            <i data-lucide="alert-triangle"></i> Inizializza Database (Reset Totale Dati)
+        </button>
+    </div>
+
+    <!-- Main App (Nascosta in Lobby) -->
+    <div id="mainAppBoard" class="hidden">
+        <button class="btn btn-secondary" onclick="toggleRose()" style="width: 100%; margin-bottom: 24px;"><i data-lucide="wallet"></i> Visualizza Rose & Spese</button>
+
+        <div id="roseSection" class="rose-section">
+            <h3><i data-lucide="bar-chart-3"></i> Riepilogo Acquisti</h3>
+            <select id="filterTeamRose" class="input-control" onchange="renderRose()" style="max-width: 300px; margin: 0 auto; display: block;">
+                <option value="">Tutte le Squadre</option>
+            </select>
+            <div id="roseContainer" class="rose-container"></div>
+        </div>
+
+        <div class="board">
+            
+            <div id="tutorialBanner" class="tutorial-banner hidden">
+                <i data-lucide="alert-triangle"></i> MODALITÀ SIMULAZIONE - Nessun acquisto sarà salvato
+            </div>
+
+            <div class="turn-indicator" id="turnIndicatorDisplay">
+                <div class="turn-current">
+                    <span class="text-tertiary">Turno Attuale</span>
+                    <span class="turn-current-name" id="currentTurnName">-</span>
+                </div>
+                <div class="turn-next">
+                    <span class="text-tertiary">Successivo</span>
+                    <span class="turn-next-name" id="nextTurnName">-</span>
+                </div>
+            </div>
+
+            <div id="statusDisplay" class="status-msg"><i data-lucide="loader-2"></i> In attesa...</div>
+            <div id="playerDisplay" class="player">-</div>
+            
+            <div class="bidder">Miglior offerta: <span id="bidderDisplay" style="color: var(--text-secondary); margin-left: 8px;">Nessuna</span></div>
+            
+            <div class="bid-amount-container">
+                <div id="bidDisplay" class="bid">1</div>
+                <div class="bid-currency">FM</div>
+            </div>
+            
+            <div id="controls" class="hidden" style="width: 100%;">
+                <div class="bid-controls">
+                    <button class="btn btn-increment" data-val="1" onclick="bid(1)">+1</button>
+                    <button class="btn btn-increment" data-val="3" onclick="bid(3)">+3</button>
+                    <button class="btn btn-increment" data-val="5" onclick="bid(5)">+5</button>
+                    <button class="btn btn-increment" data-val="10" onclick="bid(10)">+10</button>
+                </div>
+                <button class="btn btn-danger btn-assign hidden" id="btnAssignAdmin" onclick="assign()"><i data-lucide="gavel"></i> Batti e Assegna Subito (Admin)</button>
+            </div>
+
+            <button class="btn btn-primary btn-assign hidden" id="btnStartTurn" onclick="startTurn()" style="margin-top: 20px;"><i data-lucide="play"></i> Avvia Turno</button>
+
+            <!-- Bottone Salta Turno (Visibile solo in Selezione e a chi tocca) -->
+            <button class="btn btn-text-danger hidden" id="btnPassTurn" onclick="apriModalePasso()" style="margin-top: 12px; width: 100%;">
+                <i data-lucide="skip-forward"></i> Salta il tuo turno
+            </button>
+
+            <!-- Messaggio fine Simulazione -->
+            <div id="tutorialEndMsg" class="hidden" style="margin-top: 20px; font-size: 1.1rem; color: var(--success-dark); background: rgba(52, 199, 89, 0.1); padding: 16px; border-radius: var(--radius-md); width: 100%;"></div>
+            <button class="btn btn-primary hidden" id="btnChiudiTutorial" onclick="chiudiTutorial()" style="margin-top: 20px; width: 100%;">
+                <i data-lucide="log-out"></i> Termina Simulazione e Torna alla Lobby
+            </button>
+        </div>
+
+        <h3 class="section-header"><i data-lucide="users-2"></i> Lista Svincolati</h3>
+        
+        <div class="filters-container">
+            <input type="text" id="searchName" class="input-control" placeholder="Cerca nome..." oninput="applicaFiltri()">
+            <select id="filterRole" class="input-control" onchange="applicaFiltri()">
+                <option value="">Tutti i Ruoli</option>
+                <option value="P">Portieri (P)</option>
+                <option value="D">Difensori (D)</option>
+                <option value="C">Centrocampisti (C)</option>
+                <option value="A">Attaccanti (A)</option>
+            </select>
+            <select id="filterNation" class="input-control" onchange="applicaFiltri()">
+                <option value="">Tutte le Nazioni</option>
+            </select>
+            <select id="sortValue" class="input-control" onchange="applicaFiltri()">
+                <option value="desc">Valore: Dal più alto</option>
+                <option value="asc">Valore: Dal più basso</option>
+                <option value="az">Nome: A-Z</option>
+            </select>
+        </div>
+
+        <div id="playersList" class="list"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, runTransaction, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    lucide.createIcons();
+
+    const CONFIG = { giocatoriPerRosa: 23, maxStessaNazione: 3 };
+    const teamConfigs = {
+        "Berna": { budget: 118 }, "Pede": { budget: 99 }, "Pie": { budget: 93 },
+        "Djo Kane": { budget: 95 }, "Stegaz": { budget: 139 }, "Stebo": { budget: 150 },
+        "Gembo": { budget: 268 }, "Cordata SPA": { budget: 126 }, "Spino": { budget: 114 }
+    };
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBzYaTbvTrumzKf3Hz9R1ODwLFSfURYE_Y",
+        authDomain: "asta-fantacalcio-b6f26.firebaseapp.com",
+        databaseURL: "https://asta-fantacalcio-b6f26-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "asta-fantacalcio-b6f26",
+        storageBucket: "asta-fantacalcio-b6f26.firebasestorage.app",
+        messagingSenderId: "694684356865",
+        appId: "1:694684356865:web:38c00992966f82a546cb00"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.myName = '';
+    let localState = {};
+    let appFaseCorrente = 'lobby'; 
+    let isTutorialMode = false;
+    let timerInterval = null;
+    let isSelectionActive = false;
+    let giocatoriCompratiNomi = []; 
+    let storicoAcquisti = {}; 
+    let giocatoreInAttesaDiConferma = ''; 
+    let squadraInAttesaDiLogin = ''; 
+    let hasNotifiedTurn = false; 
+    
+    const ordineTurni = ['Djo Kane', 'Stebo', 'Pede', 'Gembo', 'Berna', 'Stegaz', 'Spino', 'Pie', 'Cordata SPA'];
+    
+    const svincolati = [
+        { nome: 'J. Pickford', ruolo: 'P', nazione: 'Inghilterra', valore: 11 },
+        { nome: 'T. Courtois', ruolo: 'P', nazione: 'Belgio', valore: 10 },
+        { nome: 'G. Kobel', ruolo: 'P', nazione: 'Svizzera', valore: 8 },
+        { nome: 'Ørjan Nyland', ruolo: 'P', nazione: 'Norvegia', valore: 6 },
+        { nome: 'S. Tangvik', ruolo: 'P', nazione: 'Norvegia', valore: 2 },
+        { nome: 'David Raya', ruolo: 'P', nazione: 'Spagna', valore: 2 },
+        { nome: 'G. Rulli', ruolo: 'P', nazione: 'Argentina', valore: 1 },
+        { nome: 'Juan Musso', ruolo: 'P', nazione: 'Argentina', valore: 1 },
+        { nome: 'M. Penders', ruolo: 'P', nazione: 'Belgio', valore: 1 },
+        { nome: 'S. Lammens', ruolo: 'P', nazione: 'Belgio', valore: 1 },
+        { nome: 'B. Samba', ruolo: 'P', nazione: 'Francia', valore: 1 },
+        { nome: 'R. Risser', ruolo: 'P', nazione: 'Francia', valore: 1 },
+        { nome: 'D. Henderson', ruolo: 'P', nazione: 'Inghilterra', valore: 1 },
+        { nome: 'J. Trafford', ruolo: 'P', nazione: 'Inghilterra', valore: 1 },
+        { nome: 'Munir El Kajoui', ruolo: 'P', nazione: 'Marocco', valore: 1 },
+        { nome: 'E. Selvik', ruolo: 'P', nazione: 'Norvegia', valore: 1 },
+        { nome: 'Joan García', ruolo: 'P', nazione: 'Spagna', valore: 1 },
+        { nome: 'M. Keller', ruolo: 'P', nazione: 'Svizzera', valore: 1 },
+        { nome: 'Yvon Mvogo', ruolo: 'P', nazione: 'Svizzera', valore: 1 },
+        { nome: 'Nicolás Otamendi', ruolo: 'D', nazione: 'Argentina', valore: 9 },
+        { nome: 'Z. Debast', ruolo: 'D', nazione: 'Belgio', valore: 8 },
+        { nome: 'Gonzalo Montiel', ruolo: 'D', nazione: 'Argentina', valore: 6 },
+        { nome: 'Lucas Hernández', ruolo: 'D', nazione: 'Francia', valore: 6 },
+        { nome: 'Alejandro Grimaldo', ruolo: 'D', nazione: 'Spagna', valore: 6 },
+        { nome: 'Leonardo Balerdi', ruolo: 'D', nazione: 'Argentina', valore: 5 },
+        { nome: 'T. Meunier', ruolo: 'D', nazione: 'Belgio', valore: 5 },
+        { nome: 'D. Wolfe', ruolo: 'D', nazione: 'Norvegia', valore: 5 },
+        { nome: 'Kristoffer Ajer', ruolo: 'D', nazione: 'Norvegia', valore: 5 },
+        { nome: 'A. Theate', ruolo: 'D', nazione: 'Belgio', valore: 4 },
+        { nome: 'S. Widmer', ruolo: 'D', nazione: 'Svizzera', valore: 4 },
+        { nome: 'Nicolás Tagliafico', ruolo: 'D', nazione: 'Argentina', valore: 3 },
+        { nome: 'N. Ngoy', ruolo: 'D', nazione: 'Belgio', valore: 3 },
+        { nome: 'M. Gusto', ruolo: 'D', nazione: 'Francia', valore: 3 },
+        { nome: 'Jarell Quansah', ruolo: 'D', nazione: 'Inghilterra', valore: 3 },
+        { nome: 'Eric García', ruolo: 'D', nazione: 'Spagna', valore: 3 },
+        { nome: 'Facundo Medina', ruolo: 'D', nazione: 'Argentina', valore: 2 },
+        { nome: 'J. Seys', ruolo: 'D', nazione: 'Belgio', valore: 2 },
+        { nome: 'I. Konaté', ruolo: 'D', nazione: 'Francia', valore: 2 },
+        { nome: 'Tino Livramento', ruolo: 'D', nazione: 'Inghilterra', valore: 2 },
+        { nome: 'Marcus Pedersen', ruolo: 'D', nazione: 'Norvegia', valore: 2 },
+        { nome: 'T. Heggem', ruolo: 'D', nazione: 'Norvegia', valore: 2 },
+        { nome: 'Eray Cömert', ruolo: 'D', nazione: 'Svizzera', valore: 2 },
+        { nome: 'Luca Jaquez', ruolo: 'D', nazione: 'Svizzera', valore: 2 },
+        { nome: 'T. Castagne', ruolo: 'D', nazione: 'Belgio', valore: 1 },
+        { nome: 'M. Lacroix', ruolo: 'D', nazione: 'Francia', valore: 1 },
+        { nome: 'D. Burn', ruolo: 'D', nazione: 'Inghilterra', valore: 1 },
+        { nome: 'C. Riad', ruolo: 'D', nazione: 'Marocco', valore: 1 },
+        { nome: 'R. Halhal', ruolo: 'D', nazione: 'Marocco', valore: 1 },
+        { nome: 'Y. Belammari', ruolo: 'D', nazione: 'Marocco', valore: 1 },
+        { nome: 'Z. El Ouahdi', ruolo: 'D', nazione: 'Marocco', valore: 1 },
+        { nome: 'Fredrik Bjørkan', ruolo: 'D', nazione: 'Norvegia', valore: 1 },
+        { nome: 'Henrik Falchener', ruolo: 'D', nazione: 'Norvegia', valore: 1 },
+        { nome: 'Sondre Langås', ruolo: 'D', nazione: 'Norvegia', valore: 1 },
+        { nome: 'Marc Pubill', ruolo: 'D', nazione: 'Spagna', valore: 1 },
+        { nome: 'Aurèle Amenda', ruolo: 'D', nazione: 'Svizzera', valore: 1 },
+        { nome: 'M. Muheim', ruolo: 'D', nazione: 'Svizzera', valore: 1 },
+        { nome: 'M. Akliouche', ruolo: 'C', nazione: 'Francia', valore: 8 },
+        { nome: 'S. Berge', ruolo: 'C', nazione: 'Norvegia', valore: 8 },
+        { nome: 'K. Mainoo', ruolo: 'C', nazione: 'Inghilterra', valore: 7 },
+        { nome: 'Gavi', ruolo: 'C', nazione: 'Spagna', valore: 7 },
+        { nome: 'G. Lo Celso', ruolo: 'C', nazione: 'Argentina', valore: 6 },
+        { nome: 'Amadou Onana', ruolo: 'C', nazione: 'Belgio', valore: 6 },
+        { nome: 'M. Rogers', ruolo: 'C', nazione: 'Inghilterra', valore: 6 },
+        { nome: 'P. Berg', ruolo: 'C', nazione: 'Norvegia', valore: 6 },
+        { nome: 'Yéremy Pino', ruolo: 'C', nazione: 'Spagna', valore: 6 },
+        { nome: 'F. Rieder', ruolo: 'C', nazione: 'Svizzera', valore: 6 },
+        { nome: 'A. Witsel', ruolo: 'C', nazione: 'Belgio', valore: 5 },
+        { nome: 'S. Amrabat', ruolo: 'C', nazione: 'Marocco', valore: 5 },
+        { nome: 'F. Aursnes', ruolo: 'C', nazione: 'Norvegia', valore: 5 },
+        { nome: 'Oscar Bobb', ruolo: 'C', nazione: 'Norvegia', valore: 5 },
+        { nome: 'Denis Zakaria', ruolo: 'C', nazione: 'Svizzera', valore: 5 },
+        { nome: 'R. Freuler', ruolo: 'C', nazione: 'Svizzera', valore: 5 },
+        { nome: 'V. Barco', ruolo: 'C', nazione: 'Argentina', valore: 4 },
+        { nome: 'Jordan Henderson', ruolo: 'C', nazione: 'Inghilterra', valore: 4 },
+        { nome: 'A. Bouaddi', ruolo: 'C', nazione: 'Marocco', valore: 4 },
+        { nome: 'K. Thorstvedt', ruolo: 'C', nazione: 'Norvegia', valore: 4 },
+        { nome: 'Martín Zubimendi', ruolo: 'C', nazione: 'Spagna', valore: 4 },
+        { nome: 'Exequiel Palacios', ruolo: 'C', nazione: 'Argentina', valore: 3 },
+        { nome: 'Diego Moreira', ruolo: 'C', nazione: 'Belgio', valore: 2 },
+        { nome: 'H. Vanaken', ruolo: 'C', nazione: 'Belgio', valore: 2 },
+        { nome: 'G. Yassine', ruolo: 'C', nazione: 'Marocco', valore: 2 },
+        { nome: 'C. Fassnacht', ruolo: 'C', nazione: 'Svizzera', valore: 2 },
+        { nome: 'D. Sow', ruolo: 'C', nazione: 'Svizzera', valore: 2 },
+        { nome: 'N. Raskin', ruolo: 'C', nazione: 'Belgio', valore: 1 },
+        { nome: 'S. El Mourabet', ruolo: 'C', nazione: 'Marocco', valore: 1 },
+        { nome: 'T. Aasgaard', ruolo: 'C', nazione: 'Norvegia', valore: 1 },
+        { nome: 'M. Aebischer', ruolo: 'C', nazione: 'Svizzera', valore: 1 },
+        { nome: 'Abde Ezzalzouli', ruolo: 'A', nazione: 'Marocco', valore: 8 },
+        { nome: 'Breel Embolo', ruolo: 'A', nazione: 'Svizzera', valore: 8 },
+        { nome: 'Dodi Lukébakio', ruolo: 'A', nazione: 'Belgio', valore: 7 },
+        { nome: 'N. Okafor', ruolo: 'A', nazione: 'Svizzera', valore: 6 },
+        { nome: 'Nico González', ruolo: 'A', nazione: 'Argentina', valore: 5 },
+        { nome: 'J. Mateta', ruolo: 'A', nazione: 'Francia', valore: 5 },
+        { nome: 'Noni Madueke', ruolo: 'A', nazione: 'Inghilterra', valore: 5 },
+        { nome: 'Thiago Almada', ruolo: 'A', nazione: 'Argentina', valore: 4 },
+        { nome: 'O. Watkins', ruolo: 'A', nazione: 'Inghilterra', valore: 4 },
+        { nome: 'J. Strand Larsen', ruolo: 'A', nazione: 'Norvegia', valore: 4 },
+        { nome: 'Borja Iglesias', ruolo: 'A', nazione: 'Spagna', valore: 4 },
+        { nome: 'Matías Fernández-Pardo', ruolo: 'A', nazione: 'Belgio', valore: 3 },
+        { nome: 'Zeki Amdouni', ruolo: 'A', nazione: 'Svizzera', valore: 3 },
+        { nome: 'I. Toney', ruolo: 'A', nazione: 'Inghilterra', valore: 2 },
+        { nome: 'A. Schjelderup', ruolo: 'A', nazione: 'Norvegia', valore: 2 },
+        { nome: 'Víctor Muñoz', ruolo: 'A', nazione: 'Spagna', valore: 2 },
+        { nome: 'Cedric Itten', ruolo: 'A', nazione: 'Svizzera', valore: 2 },
+        { nome: 'José Manuel López', ruolo: 'A', nazione: 'Argentina', valore: 1 },
+        { nome: 'A. Amaimouni-Echghouyab', ruolo: 'A', nazione: 'Marocco', valore: 1 },
+        { nome: 'S. Rahimi', ruolo: 'A', nazione: 'Marocco', valore: 1 }
+    ];
+
+    const nazioniUniche = [...new Set(svincolati.map(p => p.nazione))].sort();
+    const filterNationSelect = document.getElementById('filterNation');
+    nazioniUniche.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n; opt.innerText = n;
+        filterNationSelect.appendChild(opt);
+    });
+
+    const appSettingsRef = ref(db, 'appSettings');
+    const astaRef = ref(db, 'astaCorrente');
+    const utentiRef = ref(db, 'utenti');
+    const acquistiRef = ref(db, 'acquisti');
+
+    window.showNotification = function() {
+        const notif = document.getElementById('turnNotification');
+        notif.classList.add('show');
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        setTimeout(() => { notif.classList.remove('show'); }, 5000);
+    };
+
+    window.selezionaSquadraDaGriglia = function(nomeSquadra) {
+        squadraInAttesaDiLogin = nomeSquadra;
+        const displayDiv = document.getElementById('loginTeamNameDisplay');
+        displayDiv.innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; gap:16px; margin-top: 20px;"><div class="jersey" data-team="${nomeSquadra}" style="width: 80px; height: 80px; border-radius: 24px;"><i data-lucide="shirt" style="width: 40px; height: 40px;"></i></div><span>${nomeSquadra}</span></div>`;
+        lucide.createIcons({ root: displayDiv });
+        document.getElementById('loginConfirmModal').classList.remove('hidden');
+    };
+
+    window.annullaLogin = function() { document.getElementById('loginConfirmModal').classList.add('hidden'); squadraInAttesaDiLogin = ''; };
+
+    window.confermaLogin = function() {
+        if (squadraInAttesaDiLogin !== '') {
+            window.myName = squadraInAttesaDiLogin;
+            set(ref(db, 'utenti/' + window.myName), { pronto: false });
+            
+            document.getElementById('loginConfirmModal').classList.add('hidden');
+            document.getElementById('login').classList.add('hidden');
+            
+            if (window.myName === 'Djo Kane') {
+                document.getElementById('btnAssignAdmin').classList.remove('hidden');
+                document.getElementById('btnResetDatabase').classList.remove('hidden');
+            }
+
+            runTransaction(appSettingsRef, (stato) => {
+                if (!stato) return { faseApp: 'lobby', isTutorial: false };
+                return stato;
+            });
+
+            runTransaction(astaRef, (statoAttuale) => {
+                if (!statoAttuale) return { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: 'Djo Kane' };
+                return statoAttuale;
+            });
+            aggiornaMioBudget();
+        }
+    };
+
+    window.setPronto = function() {
+        if (window.myName) {
+            set(ref(db, 'utenti/' + window.myName + '/pronto'), true);
+            const btn = document.getElementById('btnImReady');
+            btn.classList.replace('btn-success-solid', 'btn-secondary');
+            btn.innerHTML = `<i data-lucide="check"></i> Pronto. In attesa...`;
+            btn.disabled = true;
+            lucide.createIcons({ root: btn });
+        }
+    };
+
+    window.adminAvviaAstaUfficiale = function() {
+        set(appSettingsRef, { faseApp: 'asta', isTutorial: false });
+    };
+
+    window.adminAvviaSimulazione = function() {
+        set(appSettingsRef, { faseApp: 'asta', isTutorial: true });
+        set(astaRef, {
+            fase: 'countdown',
+            scadenza: Date.now() + 5000,
+            scadenzaAsta: 0,
+            giocatore: 'GIOCATORE DI PROVA (Tutorial)',
+            offerta: 1,
+            migliorOfferente: 'Base d\'Asta',
+            turnoDi: 'Djo Kane'
+        });
+    };
+
+    window.chiudiTutorial = function() {
+        set(appSettingsRef, { faseApp: 'lobby', isTutorial: false });
+        set(astaRef, { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: 'Djo Kane' });
+    }
+
+    window.resetDatiAsta = function() {
+        if (confirm("🚨 ATTENZIONE! 🚨\n\nStai per cancellare definitivamente tutti i giocatori acquistati, azzerare i FM e riportare tutti in Lobby.\nVuoi davvero reinizializzare il database?")) {
+            set(acquistiRef, null); 
+            set(appSettingsRef, { faseApp: 'lobby', isTutorial: false });
+            set(utentiRef, null);
+            set(astaRef, { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: 'Djo Kane' });
+            alert("Database reinizializzato. Tutti gli utenti dovranno ricollegarsi.");
+            window.location.reload();
+        }
+    };
+
+    function aggiornaMioBudget() {
+        if (!window.myName) return;
+        const myAcquisti = storicoAcquisti[window.myName] || [];
+        const spesi = myAcquisti.reduce((s, a) => s + a.costo, 0);
+        const budgetIniziale = teamConfigs[window.myName] ? teamConfigs[window.myName].budget : 500;
+        const residuo = budgetIniziale - spesi;
+        
+        const display = document.getElementById('myBudgetDisplay');
+        display.innerHTML = `<i data-lucide="coins" class="icon-sm"></i> Budget: ${residuo} FM`;
+        if (residuo < 20) display.style.color = 'var(--danger)';
+        else display.style.color = 'var(--text-primary)';
+        lucide.createIcons({ root: display });
+    }
+
+    function checkValiditaOfferta(incrementoRichiesto = 0) {
+        if (!window.myName) return false;
+        if (isTutorialMode) return true; // In simulazione si può sempre rilanciare
+
+        const myAcquisti = storicoAcquisti[window.myName] || [];
+        const spesi = myAcquisti.reduce((s, a) => s + a.costo, 0);
+        const budget = teamConfigs[window.myName] ? teamConfigs[window.myName].budget : 500;
+        const residuo = budget - spesi;
+        const slotLiberi = CONFIG.giocatoriPerRosa - myAcquisti.length;
+
+        if (slotLiberi <= 0) return false; 
+        const offertaAttuale = localState.offerta;
+        const maxOffertaPossibile = residuo - (slotLiberi - 1);
+        
+        if ((offertaAttuale + incrementoRichiesto) > maxOffertaPossibile) return false;
+
+        const giocatoreObj = svincolati.find(p => p.nome === localState.giocatore);
+        if (giocatoreObj) {
+            const numStessaNazione = myAcquisti.filter(a => a.nazione === giocatoreObj.nazione).length;
+            if (numStessaNazione >= CONFIG.maxStessaNazione) return false;
+        }
+        return true;
+    }
+
+    function aggiornaPulsantiRilancio() {
+        if (localState.fase !== 'attiva') return;
+        const buttons = document.querySelectorAll('.btn-increment');
+        const canParticipate = checkValiditaOfferta(0);
+        buttons.forEach(btn => {
+            const val = parseInt(btn.getAttribute('data-val'));
+            if (!canParticipate || !checkValiditaOfferta(val)) btn.disabled = true;
+            else btn.disabled = false;
+        });
+    }
+
+    onValue(appSettingsRef, (snapshot) => {
+        if (snapshot.exists()) {
+            const data = snapshot.val();
+            appFaseCorrente = data.faseApp || 'lobby';
+            isTutorialMode = data.isTutorial || false;
+
+            if (isTutorialMode) {
+                document.getElementById('tutorialBanner').classList.remove('hidden');
+            } else {
+                document.getElementById('tutorialBanner').classList.add('hidden');
+            }
+
+            if (appFaseCorrente === 'asta') {
+                document.getElementById('lobbyScreen').classList.add('hidden');
+                document.getElementById('mainAppBoard').classList.remove('hidden');
+                window.applicaFiltri();
+            } else {
+                document.getElementById('lobbyScreen').classList.remove('hidden');
+                document.getElementById('mainAppBoard').classList.add('hidden');
+            }
+        }
+    });
+
+    onValue(utentiRef, (snapshot) => {
+        if (snapshot.exists()) {
+            const users = snapshot.val();
+            document.getElementById('usersList').innerText = Object.keys(users).join(', ');
+
+            let lobbyHtml = '';
+            let tuttiPronti = true;
+            let numUtenti = 0;
+            
+            Object.keys(users).forEach(u => {
+                numUtenti++;
+                const isReady = users[u].pronto;
+                if (!isReady) tuttiPronti = false;
+                
+                const statusDiv = isReady ? `<span class="lobby-status-ready"><i data-lucide="check-circle-2" class="icon-sm"></i> Pronto</span>` : `<span class="lobby-status-wait"><i data-lucide="clock" class="icon-sm"></i> In attesa</span>`;
+                lobbyHtml += `<div class="lobby-user-item"><span>${u}</span> ${statusDiv}</div>`;
+            });
+            
+            document.getElementById('lobbyUsersList').innerHTML = lobbyHtml;
+            lucide.createIcons({ root: document.getElementById('lobbyUsersList') });
+
+            if (window.myName === 'Djo Kane' && tuttiPronti && numUtenti > 0) {
+                document.getElementById('btnAdminStartApp').classList.remove('hidden');
+                document.getElementById('btnAdminSimulazione').classList.remove('hidden');
+            } else {
+                document.getElementById('btnAdminStartApp').classList.add('hidden');
+                document.getElementById('btnAdminSimulazione').classList.add('hidden');
+            }
+        }
+    });
+
+    onValue(acquistiRef, (snapshot) => {
+        storicoAcquisti = {}; giocatoriCompratiNomi = [];
+        if (snapshot.exists()) {
+            const data = snapshot.val();
+            for (let key in data) {
+                let acquisto = data[key];
+                giocatoriCompratiNomi.push(acquisto.giocatore);
+                if (!storicoAcquisti[acquisto.squadra]) storicoAcquisti[acquisto.squadra] = [];
+                storicoAcquisti[acquisto.squadra].push(acquisto);
+            }
+        }
+        
+        const filterTeamSelect = document.getElementById('filterTeamRose');
+        const currentSelection = filterTeamSelect.value;
+        filterTeamSelect.innerHTML = '<option value="">Tutte le Squadre</option>';
+        Object.keys(storicoAcquisti).sort().forEach(team => {
+            const opt = document.createElement('option'); opt.value = team; opt.innerText = team;
+            if (team === currentSelection) opt.selected = true;
+            filterTeamSelect.appendChild(opt);
+        });
+
+        window.renderRose(); aggiornaMioBudget(); window.applicaFiltri(); 
+    });
+
+    onValue(astaRef, (snapshot) => {
+        if (snapshot.exists()) {
+            localState = snapshot.val();
+            aggiornaInterfaccia();
+        }
+    });
+
+    // --- LOGICA SALTA TURNO ---
+    window.apriModalePasso = function() {
+        if(localState.fase === 'selezione' && localState.turnoDi === window.myName) {
+            const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+            const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+            document.getElementById('modalNextUser').innerText = nextTurn;
+            document.getElementById('passTurnModal').classList.remove('hidden');
+        }
+    }
+    
+    window.chiudiModalePasso = function() {
+        document.getElementById('passTurnModal').classList.add('hidden');
+    }
+
+    window.confermaPasso = function() {
+        const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+        const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+        set(astaRef, { ...localState, fase: 'attesa', scadenza: 0, turnoDi: nextTurn });
+        chiudiModalePasso();
+    }
+    // --------------------------
+
+    window.toggleRose = function() {
+        const section = document.getElementById('roseSection');
+        section.style.display = (section.style.display === 'none' || section.style.display === '') ? 'block' : 'none';
+        lucide.createIcons(); 
+    };
+
+    window.renderRose = function() {
+        const container = document.getElementById('roseContainer');
+        const selectedTeam = document.getElementById('filterTeamRose').value;
+        container.innerHTML = '';
+        for (let team in storicoAcquisti) {
+            if (selectedTeam !== "" && team !== selectedTeam) continue;
+            let div = document.createElement('div');
+            div.className = 'team-card';
+            let acquistiHtml = storicoAcquisti[team].map(a => `<div class="buy-item"><span class="buy-name"><span style="color:var(--text-tertiary); font-size:0.9em; margin-right:4px; font-weight:700;">${a.ruolo}</span> ${a.giocatore}</span><span class="buy-cost">${a.costo} FM</span></div>`).join('');
+            let totaleSpeso = storicoAcquisti[team].reduce((sum, a) => sum + a.costo, 0);
+            let numGiocatori = storicoAcquisti[team].length;
+            div.innerHTML = `<div class="team-title"><div style="display:flex; align-items:center; gap:8px;"><div class="jersey jersey-sm" data-team="${team}"><i data-lucide="shirt"></i></div><span>${team} <span style="color:var(--text-secondary); font-weight:500;">(${numGiocatori})</span></span></div><span style="color: var(--danger);">- ${totaleSpeso} FM</span></div>${acquistiHtml}`;
+            container.appendChild(div);
+            lucide.createIcons({ root: div });
+        }
+    }
+
+    function aggiornaInterfaccia() {
+        if (appFaseCorrente !== 'asta') return;
+
+        // Reset Visibilità Modali specifiche
+        document.getElementById('tutorialEndMsg').classList.add('hidden');
+        document.getElementById('btnChiudiTutorial').classList.add('hidden');
+        document.getElementById('btnPassTurn').classList.add('hidden');
+
+        document.getElementById('playerDisplay').innerText = localState.giocatore;
+        document.getElementById('bidDisplay').innerText = localState.offerta;
+        
+        const bidderName = localState.migliorOfferente;
+        const bidderDiv = document.getElementById('bidderDisplay');
+        if (bidderName !== '-' && bidderName !== 'Base d\'Asta') {
+            bidderDiv.innerHTML = `<span class="bidder-tag"><div class="jersey jersey-sm" data-team="${bidderName}"><i data-lucide="shirt"></i></div>${bidderName}</span>`;
+            lucide.createIcons({ root: bidderDiv });
+        } else {
+            bidderDiv.innerText = bidderName;
+        }
+
+        const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+        const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+        const isMyTurn = (localState.turnoDi === window.myName);
+
+        const currentTurnDiv = document.getElementById('currentTurnName');
+        
+        if (isMyTurn) {
+            currentTurnDiv.innerHTML = `<span style="color: var(--danger); font-weight: 900; font-size: 1.3rem;"><i data-lucide="zap"></i> È IL TUO TURNO!</span>`;
+        } else {
+            currentTurnDiv.innerHTML = `<div class="jersey jersey-sm" data-team="${localState.turnoDi}"><i data-lucide="shirt"></i></div> ${localState.turnoDi}`;
+        }
+        
+        document.getElementById('nextTurnName').innerText = nextTurn;
+        lucide.createIcons({ root: currentTurnDiv });
+
+        const statusDiv = document.getElementById('statusDisplay');
+        const controls = document.getElementById('controls');
+        const btnStart = document.getElementById('btnStartTurn');
+
+        clearInterval(timerInterval);
+        isSelectionActive = false;
+        
+        if (localState.fase !== 'selezione') chiudiModale();
+
+        if (localState.fase === 'attesa') {
+            statusDiv.className = 'status-msg waiting';
+            statusDiv.innerHTML = `<i data-lucide="coffee"></i> Inizia il Turno di ${localState.turnoDi}`;
+            
+            controls.classList.add('hidden');
+            btnStart.classList.remove('hidden');
+            
+            btnStart.innerHTML = isMyTurn ? `<i data-lucide="play"></i> Avvia il tuo Turno` : `<i data-lucide="play"></i> Fai avviare ${localState.turnoDi}`;
+
+            if (isMyTurn && !hasNotifiedTurn) { showNotification(); hasNotifiedTurn = true; } 
+            else if (!isMyTurn) { hasNotifiedTurn = false; }
+        } 
+        else if (localState.fase === 'selezione') {
+            btnStart.classList.add('hidden'); controls.classList.add('hidden');
+            isSelectionActive = true;
+            
+            // Mostra pulsante Salta Turno
+            if (isMyTurn) document.getElementById('btnPassTurn').classList.remove('hidden');
+
+            timerInterval = setInterval(() => {
+                let rimanente = Math.ceil((localState.scadenza - Date.now()) / 1000);
+                if (rimanente <= 0) rimanente = 0;
+                
+                statusDiv.className = 'status-msg';
+                statusDiv.innerHTML = isMyTurn ? `<i data-lucide="timer"></i> Scegli un giocatore (${rimanente}s)` : `<i data-lucide="timer"></i> ${localState.turnoDi} sta scegliendo... (${rimanente}s)`;
+                lucide.createIcons({ root: statusDiv });
+                
+                if (rimanente === 0) {
+                    clearInterval(timerInterval);
+                    if (isMyTurn) set(astaRef, { ...localState, fase: 'attesa', scadenza: 0, turnoDi: nextTurn });
+                }
+            }, 200);
+        } 
+        else if (localState.fase === 'countdown') {
+            btnStart.classList.add('hidden'); controls.classList.add('hidden');
+            timerInterval = setInterval(() => {
+                let rimanente = Math.ceil((localState.scadenza - Date.now()) / 1000);
+                if (rimanente <= 0) rimanente = 0;
+                statusDiv.className = 'status-msg';
+                statusDiv.innerHTML = `<i data-lucide="flame"></i> L'asta inizia tra: ${rimanente}s`;
+                lucide.createIcons({ root: statusDiv });
+                
+                if (rimanente === 0) {
+                    clearInterval(timerInterval);
+                    if (isMyTurn || (isTutorialMode && window.myName === 'Djo Kane')) {
+                        set(astaRef, { ...localState, fase: 'attiva', scadenzaAsta: Date.now() + 18000 });
+                    }
+                }
+            }, 200);
+        }
+        else if (localState.fase === 'attiva') {
+            statusDiv.className = 'status-msg active-auction';
+            controls.classList.remove('hidden'); btnStart.classList.add('hidden');
+            aggiornaPulsantiRilancio();
+
+            timerInterval = setInterval(() => {
+                let rimanente = Math.ceil((localState.scadenzaAsta - Date.now()) / 1000);
+                if (rimanente <= 0) rimanente = 0;
+                statusDiv.innerHTML = `<i data-lucide="activity"></i> ASTA IN CORSO - Scade in ${rimanente}s`;
+                lucide.createIcons({ root: statusDiv });
+
+                if (rimanente === 0) {
+                    clearInterval(timerInterval);
+                    if (window.myName === 'Djo Kane') window.assign();
+                }
+            }, 200);
+        }
+        else if (localState.fase === 'tutorial_end') {
+            statusDiv.className = 'status-msg';
+            statusDiv.innerHTML = `<i data-lucide="check-circle"></i> Simulazione Conclusa!`;
+            controls.classList.add('hidden');
+            btnStart.classList.add('hidden');
+            
+            const tutorialMsg = document.getElementById('tutorialEndMsg');
+            tutorialMsg.innerHTML = `L'asta di prova si è chiusa!<br><br>Il giocatore fittizio è stato aggiudicato a <strong>${localState.migliorOfferente}</strong> per <strong>${localState.offerta} FM</strong>.`;
+            tutorialMsg.classList.remove('hidden');
+
+            if(window.myName === 'Djo Kane') {
+                document.getElementById('btnChiudiTutorial').classList.remove('hidden');
+            }
+        }
+
+        lucide.createIcons({ root: statusDiv });
+        lucide.createIcons({ root: btnStart });
+        window.applicaFiltri();
+    }
+
+    window.applicaFiltri = function() {
+        const searchText = document.getElementById('searchName').value.toLowerCase();
+        const role = document.getElementById('filterRole').value;
+        const nation = document.getElementById('filterNation').value;
+        const sortMode = document.getElementById('sortValue').value;
+        const canSelectCard = (isSelectionActive && localState.turnoDi === window.myName && !isTutorialMode);
+
+        let filtrati = svincolati.filter(p => {
+            const nonComprato = !giocatoriCompratiNomi.includes(p.nome);
+            const matchName = p.nome.toLowerCase().includes(searchText);
+            const matchRole = role === "" || p.ruolo === role;
+            const matchNation = nation === "" || p.nazione === nation;
+            return nonComprato && matchName && matchRole && matchNation;
+        });
+
+        if (sortMode === 'desc') filtrati.sort((a, b) => b.valore - a.valore);
+        else if (sortMode === 'asc') filtrati.sort((a, b) => a.valore - b.valore);
+        else if (sortMode === 'az') filtrati.sort((a, b) => a.nome.localeCompare(b.nome));
+
+        const list = document.getElementById('playersList');
+        list.innerHTML = '';
+        filtrati.forEach(p => {
+            const div = document.createElement('div');
+            div.className = canSelectCard ? 'card' : 'card disabled';
+            div.onclick = () => { if(canSelectCard) apriModaleConferma(p.nome); };
+            div.innerHTML = `<div class="card-header-info"><span class="badge role-${p.ruolo}">${p.ruolo}</span><span class="nation-txt">${p.nazione}</span></div><div class="card-name">${p.nome}</div><div class="card-value"><i data-lucide="coins" class="icon-sm"></i> ${p.valore || 1}</div>`;
+            list.appendChild(div);
+        });
+        lucide.createIcons({ root: list }); 
+    };
+
+    window.startTurn = function() {
+        set(astaRef, { fase: 'selezione', scadenza: Date.now() + 30000, scadenzaAsta: 0, giocatore: 'Scegli...', offerta: 1, migliorOfferente: '-', turnoDi: localState.turnoDi });
+    };
+
+    window.apriModaleConferma = function(nome) {
+        if (localState.fase === 'selezione') { giocatoreInAttesaDiConferma = nome; document.getElementById('modalPlayerName').innerText = nome; document.getElementById('confirmModal').classList.remove('hidden'); }
+    };
+    window.chiudiModale = function() { document.getElementById('confirmModal').classList.add('hidden'); giocatoreInAttesaDiConferma = ''; };
+
+    window.confermaChiamata = function() {
+        if (localState.fase === 'selezione' && giocatoreInAttesaDiConferma !== '') {
+            set(astaRef, { fase: 'countdown', scadenza: Date.now() + 5000, scadenzaAsta: 0, giocatore: giocatoreInAttesaDiConferma, offerta: 1, migliorOfferente: 'Base d\'Asta', turnoDi: localState.turnoDi });
+            chiudiModale();
+        }
+    };
+
+    window.bid = function(amount) {
+        if (localState.fase === 'attiva' && checkValiditaOfferta(amount)) {
+            runTransaction(astaRef, (statoAttuale) => {
+                if (statoAttuale && statoAttuale.fase === 'attiva') {
+                    statoAttuale.offerta += amount;
+                    statoAttuale.migliorOfferente = window.myName;
+                    statoAttuale.scadenzaAsta = Date.now() + 18000;
+                }
+                return statoAttuale;
+            });
+        }
+    };
+
+    window.assign = function() {
+        if (localState.fase === 'attiva') {
+            
+            // SE SIAMO IN TUTORIAL, NON SCRIVERE IL GIOCATORE NEL DATABASE ACQUISTI
+            if (isTutorialMode) {
+                set(astaRef, { 
+                    fase: 'tutorial_end', giocatore: localState.giocatore, offerta: localState.offerta, 
+                    migliorOfferente: localState.migliorOfferente, turnoDi: localState.turnoDi 
+                });
+                return;
+            }
+
+            if (localState.migliorOfferente !== '-' && localState.migliorOfferente !== 'Base d\'Asta') {
+                const giocatoreObj = svincolati.find(p => p.nome === localState.giocatore);
+                const ruolo = giocatoreObj ? giocatoreObj.ruolo : '?';
+                const nazione = giocatoreObj ? giocatoreObj.nazione : '?';
+
+                push(acquistiRef, { giocatore: localState.giocatore, costo: localState.offerta, squadra: localState.migliorOfferente, ruolo: ruolo, nazione: nazione });
+            }
+            const currentIndex = ordineTurni.indexOf(localState.turnoDi) !== -1 ? ordineTurni.indexOf(localState.turnoDi) : 0;
+            const nextTurn = ordineTurni[(currentIndex + 1) % ordineTurni.length];
+
+            set(astaRef, { fase: 'attesa', scadenza: 0, scadenzaAsta: 0, giocatore: '-', offerta: 1, migliorOfferente: '-', turnoDi: nextTurn });
+        }
+    };
+
+    window.onload = () => { window.applicaFiltri(); };
+</script>
+
+</body>
+</html>
